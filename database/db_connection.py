@@ -17,7 +17,7 @@ connection_pool = ConnectionPool(
         "password": os.getenv("DB_PASSWORD"),
         "connect_timeout": 10,  # If postgre does not respond within 10 secs it aborts and throws an error 
     },
-    min_size=0,
+    min_size=1,
     max_size=5,
     timeout=10, # waiting time for new  connection requests if all the 5 connections are busy
     max_idle=600,
