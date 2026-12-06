@@ -105,6 +105,59 @@ def get_database_overview() -> str:
         logger.exception("Database overview failed.")
         return f"Database operation failed: {exc}"
 
+# Tool 3: Get top products
+@mcp.tool()
+def get_top_products(
+    limit: Annotated[
+        int,
+        Field(
+            ge=1,
+            le=50,
+            description="Number of top products to retrieve (1-50)."
+        )
+    ]
+) -> str:
+    """Retrieve top products by revenue from delivered orders."""
+
+    logger.info("Fetching top %s products.", limit)
+
+    try:
+        query = """
+            SELECT
+                p.product_id,
+                p.product_name,
+                p.category,
+                SUM(oi.quantity * oi.unit_price) AS total_revenue
+            FROM products p
+            JOIN order_items oi
+                ON p.product_id = oi.product_id
+            JOIN orders o
+                ON oi.order_id = o.order_id
+            WHERE o.status = 'delivered'
+            GROUP BY
+                p.product_id,
+                p.product_name,
+                p.category
+            ORDER BY total_revenue DESC
+            LIMIT %s;
+        """
+
+        results = execute_query(query, (limit,))
+
+        return json.dumps(results, indent=2, default=str)
+
+    except (
+        DatabaseQueryTimeoutError,
+        DatabasePoolTimeoutError,
+        DatabaseConnectionError,
+        DatabaseQueryError,
+        DatabaseReadOnlyViolationError,
+    ) as exc:
+
+        logger.exception("Top products query failed.")
+        return f"Database operation failed: {exc}"
+
+
 
 if __name__ == "__main__":
     mcp.run()
